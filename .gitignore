@@ -28,3 +28,8 @@ dist-ssr
 
 # Client login documents - never commit
 *.pdf
+
+# Plate tool working copies of photos
+scripts/plates/originals/
+scripts/plates/*.png
+media neww/

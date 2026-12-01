@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Plate tool</title>
+<style>body{margin:0;background:#111;color:#eee;font:13px sans-serif}#log{white-space:pre;padding:8px}canvas{display:block;max-width:100%}</style>
+</head><body><div id="log"></div><div id="view"></div>
+<script>
+/* Paints a KARAM MOTORS plate over a dealer plate in each photo.
+   Quads file: { "slug/01": [[tlx,tly],[trx,try],[brx,bry],[blx,bly]], ... }
+   in full-size pixels. Reads originals, writes public/stock when save=1. */
+const log = (s) => (document.getElementById('log').textContent += s + '\n')
+const q = new URLSearchParams(location.search)
+const PAD = 5 // px pushed out past the old plate's edge on every side
+
+const load = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src })
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+
+function expand(quad) {
+  const c = quad.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0])
+  return quad.map((p) => { const d = dist(p, c); return [p[0] + ((p[0] - c[0]) / d) * PAD * 1.4, p[1] + ((p[1] - c[1]) / d) * PAD * 1.4] })
+}
+
+function plateTexture(w, h) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+  const g = cv.getContext('2d')
+  const r = h * 0.08
+  const grad = g.createLinearGradient(0, 0, 0, h)
+  grad.addColorStop(0, '#2b3035'); grad.addColorStop(0.5, '#1b1f23'); grad.addColorStop(1, '#14171a')
+  g.fillStyle = grad
+  g.beginPath(); g.roundRect(0, 0, w, h, r); g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = Math.max(2, h * 0.025)
+  g.beginPath(); g.roundRect(h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12, r * 0.7); g.stroke()
+  // wordmark: fill ~84% of the width, never taller than ~50% of the height
+  const text = 'KARAM MOTORS'
+  let size = h * 0.5
+  g.font = '600 ' + size + 'px "Segoe UI", Arial, sans-serif'
+  g.letterSpacing = size * 0.08 + 'px'
+  const m = g.measureText(text).width
+  size *= Math.min(1, (w * 0.84) / m)
+  g.font = '600 ' + size + 'px "Segoe UI", Arial, sans-serif'
+  g.letterSpacing = size * 0.08 + 'px'
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.fillStyle = '#d7dbde'
+  g.fillText(text, w / 2 + size * 0.04, h * 0.53)
+  return cv
+}
+
+// affine map of triangle s (texture space) onto triangle d (photo space)
+function drawTri(g, img, s, d) {
+  g.save()
+  g.beginPath()
+  // grow the clip a hair so neighbouring triangles overlap instead of leaving seams
+  const cx = (d[0][0] + d[1][0] + d[2][0]) / 3, cy = (d[0][1] + d[1][1] + d[2][1]) / 3
+  d.forEach((p, i) => { const x = p[0] + Math.sign(p[0] - cx) * 0.6, y = p[1] + Math.sign(p[1] - cy) * 0.6; i ? g.lineTo(x, y) : g.moveTo(x, y) })
+  g.closePath(); g.clip()
+  const [[x0, y0], [x1, y1], [x2, y2]] = s
+  const [[u0, v0], [u1, v1], [u2, v2]] = d
+  const den = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1)
+  const a = (u0 * (y1 - y2) + u1 * (y2 - y0) + u2 * (y0 - y1)) / den
+  const b = (v0 * (y1 - y2) + v1 * (y2 - y0) + v2 * (y0 - y1)) / den
+  const c = (u0 * (x2 - x1) + u1 * (x0 - x2) + u2 * (x1 - x0)) / den
+  const dd = (v0 * (x2 - x1) + v1 * (x0 - x2) + v2 * (x1 - x0)) / den
+  const e = (u0 * (x1 * y2 - x2 * y1) + u1 * (x2 * y0 - x0 * y2) + u2 * (x0 * y1 - x1 * y0)) / den
+  const f = (v0 * (x1 * y2 - x2 * y1) + v1 * (x2 * y0 - x0 * y2) + v2 * (x0 * y1 - x1 * y0)) / den
+  g.setTransform(a, b, c, dd, e, f)
+  g.drawImage(img, 0, 0)
+  g.restore()
+}
+
+function warp(g, tex, quad) {
+  const [tl, tr, br, bl] = quad
+  const N = 16, M = 4
+  const P = (u, v) => [
+    (1 - v) * ((1 - u) * tl[0] + u * tr[0]) + v * ((1 - u) * bl[0] + u * br[0]),
+    (1 - v) * ((1 - u) * tl[1] + u * tr[1]) + v * ((1 - u) * bl[1] + u * br[1]),
+  ]
+  // solid base first, so any hairline between triangles shows plate, not car
+  g.fillStyle = '#1a1e22'
+  g.beginPath(); quad.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.fill()
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+    const u0 = i / N, u1 = (i + 1) / N, v0 = j / M, v1 = (j + 1) / M
+    const s = (u, v) => [u * tex.width, v * tex.height]
+    drawTri(g, tex, [s(u0, v0), s(u1, v0), s(u1, v1)], [P(u0, v0), P(u1, v0), P(u1, v1)])
+    drawTri(g, tex, [s(u0, v0), s(u1, v1), s(u0, v1)], [P(u0, v0), P(u1, v1), P(u0, v1)])
+  }
+}
+
+async function render(id, quad) {
+  const img = await load('/orig/' + id + '.jpg')
+  const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight
+  const g = cv.getContext('2d')
+  g.drawImage(img, 0, 0)
+  const qd = expand(quad)
+  const w = (dist(qd[0], qd[1]) + dist(qd[3], qd[2])) / 2
+  const h = (dist(qd[0], qd[3]) + dist(qd[1], qd[2])) / 2
+  const tex = plateTexture(Math.round(w * 3), Math.round(h * 3))
+  g.filter = 'blur(0.35px)'
+  warp(g, tex, qd)
+  g.filter = 'none'
+  return cv
+}
+
+;(async () => {
+  const quads = await (await fetch('/' + (q.get('q') || 'quads.json'))).json()
+  const ids = Object.keys(quads)
+  for (const id of ids) {
+    const cv = await render(id, quads[id])
+    if (q.get('save') === '1') {
+      const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9))
+      const r = await fetch('/save/' + id + '.jpg', { method: 'POST', body: blob })
+      log(id + ' ' + r.status + ' ' + blob.size)
+    } else {
+      document.getElementById('view').append(cv)
+      log(id + ' rendered')
+    }
+  }
+  log('DONE ' + ids.length)
+})()
+</script></body></html>

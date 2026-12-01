@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body { margin: 0; background: #111; color: #ff0; font: bold 16px sans-serif; display: flex; flex-wrap: wrap; gap: 6px; }
+  figure { margin: 0; }
+  figcaption { padding: 2px 4px; }
+</style></head>
+<body>
+<script>
+/* Grid overlay for finding number-plate corners.
+   ?base=<file url of a photo folder>&s=0.35&g=100&i=slug/01,slug/02
+   Each id may carry a crop: slug/01@x:y:w:h  (full-size pixels). */
+const q = new URLSearchParams(location.search)
+const S = parseFloat(q.get('s') || '0.5')
+const STEP = parseInt(q.get('g') || '50', 10)
+const base = q.get('base')
+for (const id of q.get('i').split(',')) {
+  const [name, c] = id.split('@')
+  const img = new Image()
+  img.src = base + '/' + name + '.jpg'
+  img.onload = () => {
+    const [x0, y0, w, h] = c ? c.split(':').map(Number) : [0, 0, img.naturalWidth, img.naturalHeight]
+    const cv = document.createElement('canvas')
+    cv.width = w * S; cv.height = h * S
+    const g = cv.getContext('2d')
+    g.drawImage(img, x0, y0, w, h, 0, 0, w * S, h * S)
+    g.font = 'bold 11px sans-serif'
+    for (let x = Math.ceil(x0 / STEP) * STEP; x < x0 + w; x += STEP) {
+      const major = x % (STEP * 2) === 0
+      g.strokeStyle = major ? 'rgba(255,0,255,.75)' : 'rgba(0,255,255,.45)'
+      g.beginPath(); g.moveTo((x - x0) * S + .5, 0); g.lineTo((x - x0) * S + .5, h * S); g.stroke()
+      if (major) { g.fillStyle = '#f0f'; g.fillText(x, (x - x0) * S + 2, 11) }
+    }
+    for (let y = Math.ceil(y0 / STEP) * STEP; y < y0 + h; y += STEP) {
+      const major = y % (STEP * 2) === 0
+      g.strokeStyle = major ? 'rgba(255,0,255,.75)' : 'rgba(0,255,255,.45)'
+      g.beginPath(); g.moveTo(0, (y - y0) * S + .5); g.lineTo(w * S, (y - y0) * S + .5); g.stroke()
+      if (major) { g.fillStyle = '#f0f'; g.fillText(y, 2, (y - y0) * S - 2) }
+    }
+    const f = document.createElement('figure')
+    const cap = document.createElement('figcaption')
+    cap.textContent = name + '  (' + img.naturalWidth + 'x' + img.naturalHeight + ')'
+    f.append(cap, cv)
+    document.body.append(f)
+  }
+}
+</script>
+</body></html>
