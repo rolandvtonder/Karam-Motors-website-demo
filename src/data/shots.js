@@ -19,9 +19,9 @@ const walk = (slug, label, nums, start) =>
 
 export const HERO_SHOTS = [
   ...walk('xc60-2021', '2021 Volvo XC60', ['01', '02', '04', '05'], 0),
-  ...walk('cla-2015', '2015 Mercedes-Benz CLA 220d', ['01', '02', '04', '06'], 4),
+  ...walk('tucson-2017', '2017 Hyundai Tucson', ['01', '02', '04', '05'], 4),
   ...walk('ranger-xlt-2021', '2021 Ford Ranger XLT', ['01', '05', '02', '07'], 8),
-  ...walk('countryman-2017', '2017 MINI Countryman', ['01', '03'], 12),
+  ...walk('discovery4-2011', '2011 Land Rover Discovery 4', ['01', '03'], 12),
   ...walk('a1-2013', '2013 Audi A1', ['01', '03'], 14),
 ]
 
@@ -29,8 +29,8 @@ export const HERO_SHOTS = [
 export const STORY_SHOTS = [
   shot(url('/stock/a1-2013/07.jpg'), 0, { zoom: [1.0, 1.08] }),
   shot(url('/stock/xc60-2021/04.jpg'), 1, { zoom: [1.0, 1.08] }),
-  shot(url('/stock/countryman-2017/02.jpg'), 2, { zoom: [1.0, 1.08] }),
-  shot(url('/stock/a3-2016/03.jpg'), 3, { zoom: [1.0, 1.08] }),
+  shot(url('/stock/countryman-2019/03.jpg'), 2, { zoom: [1.0, 1.08] }),
+  shot(url('/stock/sportage-2010/03.jpg'), 3, { zoom: [1.0, 1.08] }),
   shot(url('/stock/hilux-1999/03.jpg'), 4, { zoom: [1.0, 1.08] }),
   shot(url('/stock/ranger-xlt-2021/06.jpg'), 5, { zoom: [1.0, 1.08] }),
 ]

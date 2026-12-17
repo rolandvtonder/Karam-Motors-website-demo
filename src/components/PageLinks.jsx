@@ -23,7 +23,7 @@ const CARDS = [
     href: url('/finance/'),
     label: 'Finance',
     note: 'Five lenders, one application',
-    image: url('/stock/countryman-2017/01.jpg'),
+    image: url('/stock/countryman-2019/01.jpg'),
   },
   {
     href: url('/story/'),

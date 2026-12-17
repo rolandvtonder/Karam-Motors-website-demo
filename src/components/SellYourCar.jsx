@@ -124,8 +124,8 @@ export default function SellYourCar() {
     <section className="sell" id="sell" aria-labelledby="sell-title">
       <div className="sell__media" data-reveal>
         <img
-          src={url('/stock/cla-2015/04.jpg')}
-          alt="A silver Mercedes-Benz CLA in profile on the forecourt"
+          src={url('/stock/tucson-2017/04.jpg')}
+          alt="A red Hyundai Tucson in profile on the forecourt"
           loading="lazy"
           width="1280"
           height="960"
