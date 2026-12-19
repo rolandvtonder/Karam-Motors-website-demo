@@ -17,6 +17,9 @@ export const SITE = {
      only, with the country code. */
   whatsapp: '27836018044',
   instagram: 'https://www.instagram.com/karammotorscc/',
+  /* opens the "write a review" box on Karam Motors' Google listing */
+  googleReview:
+    'https://search.google.com/local/writereview?placeid=ChIJoznxAt10lR4R2pPV7sthxJM',
   hours: [
     { days: 'Monday – Friday', time: '08:00 – 17:00' },
     { days: 'Saturday', time: '09:00 – 12:00' },

@@ -28,6 +28,7 @@ const COLUMNS = [
       { label: 'Our story', href: url('/story/') },
       { label: 'Visit us', href: url('/contact/') },
       { label: 'Instagram', href: SITE.instagram, external: true },
+      { label: 'Review us on Google', href: SITE.googleReview, external: true },
     ],
   },
 ]

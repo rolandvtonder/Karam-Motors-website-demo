@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SITE, mapsUrl, whatsappUrl } from '../data/site'
-import { ArrowLong, Pin, Phone, Mail, Clock, WhatsApp } from './icons.jsx'
+import { ArrowLong, Pin, Phone, Mail, Clock, WhatsApp, Star } from './icons.jsx'
 import './Contact.css'
 
 /* The map is a plain Google Maps embed (no API key). It is only attached once
@@ -120,6 +120,10 @@ export default function Contact() {
                 <span>Call {SITE.phone.display}</span>
               </a>
             )}
+            <a className="contact__alt" href={SITE.googleReview} target="_blank" rel="noreferrer">
+              <Star className="contact__icon" />
+              <span>Review us on Google</span>
+            </a>
           </div>
         </div>
 
